@@ -1,0 +1,19 @@
+{
+  "name": "vibeshorts-workspace",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace frontend",
+    "dev:web": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace frontend",
+    "build:web": "npm run build --workspace frontend",
+    "check": "npm run check --workspace frontend",
+    "check:web": "npm run check --workspace frontend",
+    "test:browser": "npm run test:browser --workspace frontend"
+  }
+}

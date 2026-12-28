@@ -1,0 +1,322 @@
+import type { MotionGraphicsModel, TtsVoice } from "./credentials";
+
+export type ProductionMode = "hybrid" | "motion_graphics" | "animated_stills";
+
+export type MotionGraphicsBundle = {
+  summary: string;
+  model: MotionGraphicsModel;
+  css: string;
+  markup: string;
+  gsap_timeline: string;
+};
+
+export type Clip = {
+  id: string;
+  artifact_id: string | null;
+  kind: "video" | "image" | "text" | "audio";
+  track: number;
+  start: number;
+  duration: number;
+  source_in: number;
+  text: string;
+  volume: number;
+  fade_in: number;
+  fade_out: number;
+  hidden: boolean;
+};
+
+export type Timeline = {
+  fonts: Record<string, string>;
+  schema_version: 1;
+  title: string;
+  aspect_ratio: "9:16" | "16:9";
+  duration_seconds: number;
+  fps: 24;
+  background: string;
+  foreground: string;
+  accent: string;
+  clips: Clip[];
+  expected_head: string | null;
+  reference_artifact_ids: string[];
+  motion_graphics?: MotionGraphicsBundle | null;
+};
+
+export type AssetType =
+  | "image"
+  | "video"
+  | "audio"
+  | "voiceover"
+  | "music"
+  | "composition"
+  | "storyboard"
+  | "render"
+  | "font";
+
+export type Asset = {
+  id: string;
+  project_id?: string;
+  type: AssetType;
+  title: string;
+  parent_id?: string;
+  input_artifact_ids?: string[];
+  created_at: number;
+  media: {
+    mime_type: string;
+    duration_seconds?: number;
+    width?: number;
+    height?: number;
+  };
+  provider?: { model: string };
+};
+
+export type AssetSelection = { asset_ids: string[]; excluded_asset_ids: string[] };
+
+export type ReferenceAsset = {
+  id: string;
+  project_id?: string;
+  name: string;
+  category: "character" | "location" | "prop" | "product";
+  description: string;
+  revision: number;
+  revision_id: string;
+  canonical_artifact_id: string | null;
+  supporting_artifact_ids: string[];
+  candidate?: {
+    job_id: string;
+    status: string;
+    artifact_id: string | null;
+    error?: { message: string };
+  };
+};
+
+export type Job = {
+  job_id: string;
+  run_id: string;
+  kind: string;
+  status: string;
+  model?: string;
+  artifact_ids: string[];
+  error?: { message: string };
+  created_at?: number;
+};
+
+export type Approval = {
+  id: string;
+  kind: "storyboard" | "preview";
+  target_artifact_id: string;
+  decision: "pending" | "approved" | "rejected";
+  run_id: string | null;
+  conversation_id?: string;
+  scene_id?: string;
+  storyboard_artifact_id?: string;
+};
+
+export type Run = {
+  run_id: string;
+  status: string;
+  version: number;
+  pending_approval_id: string | null;
+  error?: { code?: string; message: string } | null;
+  workflow?: {
+    version?: number;
+    brief: { brief: string };
+    stage: string;
+    composition_artifact_id?: string;
+    export_artifact_id?: string;
+  };
+};
+
+export type Brand = {
+  colors: Record<string, string>;
+  fonts: Record<string, string>;
+  logo: string | null;
+  reference_frames: string[];
+  do: string[];
+  dont: string[];
+  caption: Record<string, string[]>;
+  version?: number;
+};
+
+export type ProjectRecord = {
+  project_id: string;
+  name: string;
+  brand: Brand;
+  brand_version: number;
+  composition_head: string | null;
+  reference_defaults: AssetSelection;
+  created_at: number;
+  updated_at: number;
+};
+
+export type StudioState = {
+  project: {
+    project_id: string;
+    name: string;
+    brand_version: number;
+    composition_head: string | null;
+  };
+  runs: Run[];
+  jobs: Job[];
+  assets: { assets: Asset[]; next_cursor: string | null };
+  approvals: Approval[];
+  brand: Brand | null;
+};
+
+export const emptyBrand: Brand = {
+  colors: { primary: "#87ceeb", secondary: "#111418", accent: "#bf96f6" },
+  fonts: {},
+  logo: null,
+  reference_frames: [],
+  do: [],
+  dont: [],
+  caption: {},
+};
+
+export const emptyTimeline: Timeline = {
+  fonts: {},
+  schema_version: 1,
+  title: "Untitled cut",
+  aspect_ratio: "9:16",
+  duration_seconds: 15,
+  fps: 24,
+  background: "#101014",
+  foreground: "#ffffff",
+  accent: "#bf96f6",
+  clips: [],
+  expected_head: null,
+  reference_artifact_ids: [],
+  motion_graphics: null,
+};
+
+export type CreativePreferences = {
+  vibe: "cinematic" | "cartoon" | "collage" | "3d" | null;
+  motion: "real_time" | "slow_motion";
+  production_mode?: ProductionMode;
+  include_voiceover?: boolean;
+  voice?: TtsVoice;
+  include_music?: boolean;
+};
+
+export type StoryboardScene = {
+  id: string;
+  objective: string;
+  exact_copy: string[];
+  visual_prompt: string;
+  motion_prompt?: string;
+  voiceover_line?: string;
+  visual_mode?: "video" | "image" | "motion_graphics";
+  editorial_duration_seconds: number;
+  asset_keys?: string[];
+  asset_selection?: AssetSelection;
+};
+
+export type Storyboard = {
+  schema_version?: 1 | 2;
+  production_mode?: ProductionMode;
+  asset_requirements?: { key: string; name: string; category: string; description: string }[];
+  creative_preferences?: CreativePreferences | null;
+  duration_seconds: number;
+  aspect_ratio: "9:16" | "16:9";
+  motion_graphics_brief?: string;
+  voiceover?: {
+    enabled: boolean;
+    style?: string;
+    voice?: TtsVoice;
+    script?: string;
+  };
+  music?: {
+    enabled: boolean;
+    prompt?: string;
+  };
+  scenes: StoryboardScene[];
+};
+
+export type Conversation = {
+  reference_defaults?: AssetSelection;
+  id: string;
+  project_id?: string;
+  title: string;
+  composition_head: string | null;
+  storyboard_head: string | null;
+  active_run_id: string | null;
+  updated_at: number;
+};
+
+export type MessageBlock = {
+  kind:
+    | "attachment"
+    | "storyboard"
+    | "scene"
+    | "video"
+    | "composition"
+    | "export"
+    | "progress"
+    | "review"
+    | "error";
+  artifact_id?: string;
+  composition_artifact_id?: string;
+  storyboard_artifact_id?: string;
+  scene_id?: string;
+  job_id?: string;
+  retryable?: boolean;
+  storyboard?: Storyboard;
+  copy?: string[];
+};
+
+export type ChatMessage = {
+  id: string;
+  sequence: number;
+  role: "user" | "assistant";
+  text: string;
+  blocks: MessageBlock[];
+  status?: string;
+  job_id?: string;
+};
+
+export type ProductionStep = {
+  job_id: string | null;
+  status: string;
+  artifact_id: string | null;
+  model?: string;
+  error?: { message: string } | null;
+  created_at?: number | null;
+  updated_at?: number | null;
+};
+
+export type ProductionSummary = {
+  reference_assets?: Record<string, ReferenceAsset[]>;
+  outdated_scene_ids?: string[];
+  mode: ProductionMode;
+  stage: string;
+  storyboard: Storyboard | null;
+  scenes: (StoryboardScene & {
+    frame: ProductionStep;
+    video: ProductionStep;
+    generation: ProductionStep;
+  })[];
+  voiceover: ProductionStep;
+  music: ProductionStep;
+  music_generation: ProductionStep;
+  motion_graphics: ProductionStep;
+  composition: ProductionStep;
+  export: ProductionStep;
+  affected_scene_ids: string[];
+};
+
+export type ConversationState = {
+  revision?: number;
+  approvals?: Approval[];
+  has_pending_message?: boolean;
+  production?: ProductionSummary;
+  conversation: Conversation;
+  messages: ChatMessage[];
+  next_cursor: string | null;
+  run: (Run & { approval?: Approval }) | null;
+  operations?: {
+    job_id: string;
+    kind: string;
+    status: string;
+    model?: string;
+    error?: { message: string };
+  }[];
+};
